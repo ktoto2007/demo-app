@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import rawMockData from "./data/mockData.json";
+import { loadFromStorage, saveToStorage } from "./services/storage.js";
+import { enrichProduct } from "./utils/catalogLogic.js";
+import ProductCard from "./components/ProductCard.jsx";
+import ProductDetailPage from "./components/ProductDetailPage.jsx";
+import OrdersPage from "./components/OrdersPage.jsx";
 
 // Выберите ваш вариант: "variantA" (обувь) или "variantB" (спортинвентарь)
 const ACTIVE_VARIANT = "variantB";
@@ -16,19 +21,10 @@ const PAGE_TITLES = {
 };
 
 function loadInitialState() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      return JSON.parse(saved);
-    }
-  } catch {
-    // Если данные в localStorage повреждены — используем стартовый mockData.json
-  }
-
-  return {
+  return loadFromStorage(STORAGE_KEY, {
     products: initialDataset.products,
     orders: initialDataset.orders,
-  };
+  });
 }
 
 export default function App() {
@@ -67,12 +63,7 @@ export default function App() {
   }, [screen]);
 
   // 2. Сохранение товаров и заказов в localStorage при любых изменениях
-  useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ products, orders })
-    );
-  }, [products, orders]);
+  useEffect(() => { saveToStorage(STORAGE_KEY, { products, orders }); }, [products, orders]);
 
   // Навигация между экранами с запоминанием предыдущего экрана для кнопки «Назад»
   const navigateTo = (nextScreen) => {
@@ -153,11 +144,17 @@ export default function App() {
         unit_price: item.unit_price,
       })),
     };
-
-    // TODO: обновите состояние products через setProducts(...),
-    // уменьшив quantity у каждого заказанного варианта (variant_id)
-    // на заказанное количество, чтобы остатки в каталоге пересчитались.
-
+    setProducts(
+      products.map((product) => ({
+        ...product,
+        variants: product.variants.map((variant) => {
+          const item = draftItems.find((i) => i.variant_id === variant.id);
+          return item
+            ? { ...variant, quantity: variant.quantity - item.quantity }
+            : variant;
+        }),
+      }))
+    );
     setOrders((prev) => [newOrder, ...prev]);
     setDraftItems([]);
     setTargetClient(user);
@@ -169,9 +166,37 @@ export default function App() {
     });
   };
 
+  const handleSelectProduct = (productId) => {
+    setSelectedProductId(productId);
+    navigateTo("detail");
+  };
+
   const canManageOrders =
     user !== null &&
     (user.role_code === "manager" || user.role_code === "admin");
+
+  // Сначала скидка и остатки, затем фильтрация, затем сортировка
+  const visibleProducts = products
+    .map((item) => enrichProduct(item, categories, orders))
+    .filter((item) => {
+      if (categoryId !== "all" && String(item.category_id) !== categoryId) {
+        return false;
+      }
+      const query = search.trim().toLowerCase();
+      return (
+        item.name.toLowerCase().includes(query) ||
+        item.description.toLowerCase().includes(query)
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === "price_asc") {
+        return a.discountedPrice - b.discountedPrice;
+      }
+      if (sortBy === "price_desc") {
+        return b.discountedPrice - a.discountedPrice;
+      }
+      return 0;
+    });
 
   return (
     <div>
@@ -229,10 +254,12 @@ export default function App() {
       </header>
 
       <main className="container">
-        {/* TODO: подключите компонент NoticeBanner для показа notice */}
         {notice && (
           <div className={`notice notice-${notice.type}`}>
             <div className="notice-body">
+              <span className="notice-icon">
+                {{ error: "✖", warning: "⚠", info: "ℹ" }[notice.type]}
+              </span>
               <strong>{notice.title}: </strong>
               <span>{notice.message}</span>
             </div>
@@ -287,11 +314,35 @@ export default function App() {
             <div className="page-bar">
               <h1>{initialDataset.catalogTitle}</h1>
             </div>
-
-            {/* TODO: добавьте панель поиска, фильтрации (с «Все категории») и сортировки для user !== null */}
-            {/* TODO: вычислите скидку 25% и остатки через src/utils/catalogLogic.js и отрендерите ProductCard */}
-            <div className="panel">
-              Загружено товаров из mockData.json: {products.length}. Замените этот блок на список карточек ProductCard.
+            {user && (
+              <div className="filters-bar">
+                <input
+                  className="input"
+                  placeholder="Поиск по названию и описанию..."
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+                <select className="select" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+                  <option value="all">Все категории</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>{category.name}</option>
+                  ))}
+                </select>
+                <select className="select" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                  <option value="">Без сортировки</option>
+                  <option value="price_asc">Цена: по возрастанию</option>
+                  <option value="price_desc">Цена: по убыванию</option>
+                </select>
+              </div>
+            )}
+            <div className="catalog-list">
+              {visibleProducts.map((item) => (
+                <ProductCard
+                  key={item.id}
+                  product={item}
+                  onSelect={handleSelectProduct}
+                />
+              ))}
             </div>
           </div>
         )}
@@ -309,7 +360,17 @@ export default function App() {
                 ← Назад
               </button>
             </div>
-            {/* TODO: подключите компонент ProductDetailView */}
+            <ProductDetailPage
+              productId={selectedProductId}
+              products={products}
+              categories={categories}
+              orders={orders}
+              user={user}
+              draftItems={draftItems}
+              setDraftItems={setDraftItems}
+              onConfirm={handleConfirmOrder}
+              onBack={handleBack}
+            />
           </div>
         )}
 
@@ -326,7 +387,14 @@ export default function App() {
                 ← Назад
               </button>
             </div>
-            {/* TODO: подключите компонент OrdersView */}
+            <OrdersPage
+              user={user}
+              orders={orders}
+              setOrders={setOrders}
+              products={products}
+              setProducts={setProducts}
+              onSelectProduct={handleSelectProduct}
+            />
           </div>
         )}
       </main>

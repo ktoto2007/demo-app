@@ -1,17 +1,7 @@
 import { useState } from "react";
 import { enrichProduct } from "../utils/catalogLogic.js";
 
-function ProductDetailPage({
-  productId,
-  products,
-  categories,
-  orders,
-  user,
-  draftItems,
-  setDraftItems,
-  onConfirm,
-  onBack,
-}) {
+function ProductDetailPage({productId, products, categories, orders, user, draftItems, setDraftItems, onConfirm, onBack,}) {
   const [variantId, setVariantId] = useState(null);
   const [quantity, setQuantity] = useState("1");
   const [fieldError, setFieldError] = useState("");
@@ -116,23 +106,13 @@ function ProductDetailPage({
                   </button>
                 ))}
               </div>
-              <input
-                className="input"
-                style={{ maxWidth: 160 }}
-                value={quantity}
-                onChange={handleQuantityChange}
-              />
+              <input className="input" style={{ maxWidth: 160 }} value={quantity} onChange={handleQuantityChange}/>
               {fieldError && (
                 <div className="field-hint" style={{ color: "var(--danger)" }}>
                   {fieldError}
                 </div>
               )}
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ marginTop: 12 }}
-                onClick={handleAddToDraft}
-              >
+              <button type="button" className="btn btn-primary" style={{ marginTop: 12 }} onClick={handleAddToDraft}>
                 Добавить в заказ
               </button>
             </div>
@@ -152,11 +132,7 @@ function ProductDetailPage({
             ))}
           </ul>
           <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={onConfirm}
-            >
+            <button type="button" className="btn btn-primary" onClick={onConfirm}>
               Подтвердить заказ
             </button>
             <button type="button" className="btn" onClick={handleCancel}>

@@ -1,20 +1,13 @@
 import { useState } from "react";
 
-function OrdersPage({
-  user,
-  orders,
-  setOrders,
-  products,
-  setProducts,
-  onSelectProduct,
-}) {
+function OrdersPage({user, orders, setOrders, products, setProducts, onSelectProduct,}) {
   const [search, setSearch] = useState("");
   const isAdmin = user.role_code === "admin";
 
   const foundProducts = products.filter((item) =>
     item.name.toLowerCase().includes(search.trim().toLowerCase())
   );
-
+  
   // Возврат количества в остатки каталога
   const returnToStock = (items) => {
     setProducts(
@@ -43,13 +36,10 @@ function OrdersPage({
       return;
     }
     returnToStock([item]);
-    setOrders(
-      orders.map((o) =>
-        o.id === order.id
-          ? { ...o, items: o.items.filter((i) => i.id !== item.id) }
-          : o
-      )
-    );
+    setOrders(orders.map((o) => o.id === order.id
+      ? { ...o, items: o.items.filter((i) => i.id !== item.id) }
+      : o
+    ));
   };
 
   const handleDateChange = (order, newDate) => {
@@ -61,21 +51,12 @@ function OrdersPage({
   return (
     <div>
       <h3>Новый заказ</h3>
-      <input
-        className="input"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        placeholder="Поиск товара по наименованию..."
-      />
+      <input className="input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск товара"/>
       <ul>
         {foundProducts.map((item) => (
           <li key={item.id}>
             {item.manufacturer_name} | {item.name}{" "}
-            <button
-              type="button"
-              className="btn"
-              onClick={() => onSelectProduct(item.id)}
-            >
+            <button type="button" className="btn" onClick={() => onSelectProduct(item.id)}>
               Выбрать
             </button>
           </li>
@@ -84,32 +65,19 @@ function OrdersPage({
 
       <h3>Список заказов</h3>
       {orders.map((order) => {
-        const total = order.items.reduce(
-          (sum, item) => sum + item.quantity * item.unit_price,
-          0
-        );
+        const total = order.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
 
         return (
           <div key={order.id} style={{ marginBottom: 24 }}>
             <p>
               <strong>Заказ №{order.id}</strong>, {order.client_full_name}, дата:{" "}
               {isAdmin ? (
-                <input
-                  type="date"
-                  value={order.order_date}
-                  onChange={(event) =>
-                    handleDateChange(order, event.target.value)
-                  }
-                />
+                <input type="date" value={order.order_date} onChange={(event) => handleDateChange(order, event.target.value)}/>
               ) : (
                 order.order_date
               )}
               , итого: {total} ₽{" "}
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => handleDeleteOrder(order)}
-              >
+              <button type="button" className="btn btn-danger" onClick={() => handleDeleteOrder(order)}>
                 Удалить заказ
               </button>
             </p>
@@ -134,11 +102,7 @@ function OrdersPage({
                     <td>{item.unit_price} ₽</td>
                     {isAdmin && (
                       <td>
-                        <button
-                          type="button"
-                          className="btn btn-danger"
-                          onClick={() => handleDeleteItem(order, item)}
-                        >
+                        <button type="button" className="btn btn-danger" onClick={() => handleDeleteItem(order, item)}>
                           Удалить позицию
                         </button>
                       </td>
@@ -154,4 +118,4 @@ function OrdersPage({
   );
 }
 
-export default OrdersPage;
+export default OrdersPage

@@ -15,12 +15,7 @@ function ProductCard({ product, onSelect }) {
 
   return (
     <article className={cardClass} onClick={() => onSelect(product.id)}>
-      <img
-        className="product-thumb"
-        src={imgSrc}
-        alt={product.name}
-        onError={handleImageError}
-      />
+      <img className="product-thumb" src={imgSrc} alt={product.name} onError={handleImageError}/>
       <div>
         <h3 className="product-title">
           {product.manufacturer_name} | {product.name}
